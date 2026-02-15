@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Health Monitoring - Rural NE India</title>
+    <style>
+        :root {
+            --primary: #0056b3; --success: #28a745; --danger: #dc3545;
+            --dark: #343a40; --light: #f8f9fa; --warning: #ffc107;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f3; margin: 0; padding: 0; }
+        .container { max-width: 900px; margin: 20px auto; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        
+        nav { background: var(--dark); padding: 15px; display: flex; justify-content: space-between; color: white; align-items: center; }
+        nav a { color: white; text-decoration: none; font-weight: bold; cursor: pointer; margin-left: 15px; }
+
+        input, select, button { width: 100%; padding: 12px; margin-top: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-danger { background: var(--danger); }
+
+        .page { display: none; }
+        .active { display: block; }
+
+        .alert-banner { background: var(--danger); color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px; display: none; animation: pulse 1.5s infinite; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        tr:hover { background: #f9f9f9; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; color: white; font-size: 0.8rem; }
+        .critical { background: var(--danger); }
+        .moderate { background: var(--warning); color: black; }
+
+        @keyframes pulse { 0% {opacity: 1;} 50% {opacity: 0.7;} 100% {opacity: 1;} }
+    </style>
+</head>
+<body>
+
+<nav>
+    <span style="font-size: 1.2rem;">🌊 Smart Community Health Monitor</span>
+    <div>
+        <a onclick="showPage('user-page')">Report Symptom</a>
+        <a onclick="showPage('login-page')">Admin Dashboard</a>
+    </div>
+</nav>
+
+<div class="container">
+    
+    <div id="user-page" class="page active">
+        <div class="card">
+            <h1>Community Health Report</h1>
+            <p>Select the symptom that best describes the illness. This helps in early detection of waterborne diseases.</p>
+            <form id="reportForm">
+                <input type="text" id="village" placeholder="Enter Village Name" required>
+                
+                <label style="display:block; margin-top:15px; font-weight:bold;">Symptom List (Min 10):</label>
+                <select id="symptom" required>
+                    <option value="">-- Select Symptom --</option>
+                    <option value="Watery Diarrhea (Severe)">Watery Diarrhea (Severe - Cholera Sign)</option>
+                    <option value="Bloody Stools">Bloody Stools (Dysentery)</option>
+                    <option value="Persistent Vomiting">Persistent Vomiting</option>
+                    <option value="Severe Abdominal Pain">Severe Abdominal Cramps</option>
+                    <option value="High Grade Fever">High Grade Fever (Typhoid Sign)</option>
+                    <option value="Chills and Shivering">Chills and Shivering</option>
+                    <option value="Yellowing of Eyes/Skin">Yellowing of Eyes/Skin (Jaundice/Hepatitis)</option>
+                    <option value="Dark Urine">Dark Urine</option>
+                    <option value="Muscle Aches">Severe Muscle Aches (Leptospirosis Sign)</option>
+                    <option value="Extreme Fatigue">Extreme Fatigue / Weakness</option>
+                    <option value="Skin Rashes">Itchy Skin Rashes</option>
+                </select>
+                
+                <button type="submit">Submit Urgent Report</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="login-page" class="page">
+        <div class="card" style="max-width: 400px; margin: auto; text-align: center;">
+            <h1>Officer Login</h1>
+            <input type="text" id="admin-user" placeholder="Username">
+            <input type="password" id="admin-pass" placeholder="Password">
+            <button onclick="login()">Access Dashboard</button>
+            <p id="login-error" style="color:red; display:none;">Invalid Credentials (Use: admin / 1234)</p>
+        </div>
+    </div>
+
+    <div id="admin-dashboard" class="page">
+        <div id="outbreak-alert" class="alert-banner">
+            <strong>🚨 EMERGENCY:</strong> High concentration of waterborne symptoms detected!
+        </div>
+        
+        <div class="card">
+            <h2>Disease Surveillance Log</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <div style="flex:1; background:var(--primary); color:white; padding:15px; border-radius:8px; text-align:center;">
+                    Logged Reports: <span id="case-count" style="font-size:1.5rem; display:block;">0</span>
+                </div>
+                <div id="risk-card" style="flex:1; background:var(--success); color:white; padding:15px; border-radius:8px; text-align:center;">
+                    Outbreak Risk: <span id="risk-level" style="font-size:1.5rem; display:block;">LOW</span>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr><th>Time</th><th>Village</th><th>Symptom</th><th>Severity</th></tr>
+                </thead>
+                <tbody id="admin-table"></tbody>
+            </table>
+            
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-danger" onclick="clearLogs()" style="margin-top:20px;">Wipe All Data</button>
+                <button onclick="logout()" style="background:#6c757d; margin-top:20px;">Logout</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        if(pageId === 'admin-dashboard') refreshDashboard();
+    }
+
+    // USER REPORTING LOGIC
+    document.getElementById('reportForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const symptomVal = document.getElementById('symptom').value;
+        
+        // Define which symptoms are critical
+        const isCritical = symptomVal.includes("Severe") || symptomVal.includes("Bloody") || symptomVal.includes("High Grade") || symptomVal.includes("Yellowing");
+
+        const report = {
+            village: document.getElementById('village').value,
+            symptom: symptomVal,
+            time: new Date().toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }),
+            severity: isCritical ? "CRITICAL" : "MODERATE"
+        };
+
+        let reports = JSON.parse(localStorage.getItem('diseaseReports') || '[]');
+        reports.push(report);
+        localStorage.setItem('diseaseReports', JSON.stringify(reports));
+        
+        alert("Emergency report logged for " + report.village + ". Health workers have been notified.");
+        e.target.reset();
+    });
+
+    // ADMIN LOGIN LOGIC
+    function login() {
+        if(document.getElementById('admin-user').value === "admin" && 
+           document.getElementById('admin-pass').value === "1234") {
+            showPage('admin-dashboard');
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    function logout() {
+        document.getElementById('admin-user').value = "";
+        document.getElementById('admin-pass').value = "";
+        showPage('user-page');
+    }
+
+    // DASHBOARD UPDATE LOGIC
+    function refreshDashboard() {
+        const reports = JSON.parse(localStorage.getItem('diseaseReports') || '[]');
+        const tableBody = document.getElementById('admin-table');
+        const alertBanner = document.getElementById('outbreak-alert');
+        const riskCard = document.getElementById('risk-card');
+        
+        document.getElementById('case-count').innerText = reports.length;
+        tableBody.innerHTML = '';
+
+        // Early Warning Logic
+        const criticalCount = reports.filter(r => r.severity === "CRITICAL").length;
+        
+        if(reports.length >= 5 || criticalCount >= 2) {
+            alertBanner.style.display = 'block';
+            document.getElementById('risk-level').innerText = "HIGH";
+            riskCard.style.background = "var(--danger)";
+        } else if (reports.length > 0) {
+            alertBanner.style.display = 'none';
+            document.getElementById('risk-level').innerText = "MODERATE";
+            riskCard.style.background = "var(--warning)";
+        } else {
+            alertBanner.style.display = 'none';
+            document.getElementById('risk-level').innerText = "LOW";
+            riskCard.style.background = "var(--success)";
+        }
+
+        reports.slice().reverse().forEach(r => {
+            const badgeClass = r.severity === "CRITICAL" ? "critical" : "moderate";
+            tableBody.innerHTML += `<tr>
+                <td>${r.time}</td>
+                <td>${r.village}</td>
+                <td>${r.symptom}</td>
+                <td><span class="badge ${badgeClass}">${r.severity}</span></td>
+            </tr>`;
+        });
+    }
+
+    function clearLogs() {
+        if(confirm("Confirm: Delete all surveillance data?")) {
+            localStorage.removeItem('diseaseReports');
+            refreshDashboard();
+        }
+    }
+</script>
+
+</body>
+</html>
